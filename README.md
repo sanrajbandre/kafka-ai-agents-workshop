@@ -37,6 +37,26 @@ python3 -m workshop check --wait 30
 
 During the incident, the topic still has three assigned replicas per partition. Its ISR falls to two per partition, so the producer's `acks=all` write fails against the lab's minimum ISR of three. After the broker rejoins and catches up, all 12 partitions return to full ISR and a fresh write succeeds. [Kafka topic configuration](https://kafka.apache.org/41/configuration/topic-configs/#topicconfigs_min.insync.replicas)
 
+## Test Ollama from Terminal
+
+Use the [Docker guide](docs/docker.md#optional-ollama-cpu-image) to start Ollama and load `qwen2.5:1.5b`. A one-shot prompt prints the model's reply and returns to your shell. Here is the exact command used with the standalone workshop container. [Ollama CLI reference](https://docs.ollama.com/cli)
+
+```bash
+docker exec python-ai-agents-workshop-ollama \
+  ollama run qwen2.5:1.5b \
+  "Explain what happens to a Kafka write with acks=all when only two replicas are in sync and min.insync.replicas is 3., reply in single line reply with exact commandline instruction"
+```
+
+If you started Ollama using this repository's Compose profile, run the prompt through the `ollama` service.
+
+```bash
+docker compose --profile ai exec -T ollama \
+  ollama run qwen2.5:1.5b \
+  "In one line, explain why a Kafka write with acks=all fails when the ISR is 2 and min.insync.replicas is 3."
+```
+
+One rehearsal reply predicted that the original write would eventually be acknowledged. Check the prediction against Kafka's actual output. With `acks=all` and only two replicas in the ISR, Kafka returns a replication error because this topic requires three. The demo producer uses `retries=0` and exits when the send fails. After the broker catches up, `python3 -m workshop check --wait 30` sends a fresh test record to verify recovery. [Kafka minimum ISR configuration](https://kafka.apache.org/41/configuration/topic-configs/#topicconfigs_min.insync.replicas)
+
 ## Documentation
 
 | Guide | Use it to |
